@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>#LLRRGGYYBBAA + UV &amp; 4-Channel RGBO Sandbox</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #181b24;
+    --panel-alt: #202430;
+    --border: #2d3344;
+    --text: #e8ecf4;
+    --muted: #949db3;
+    --accent: #7c6df2;
+    --accent-hover: #9184f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 12px 18px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  header h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: 0.3px; }
+  .hex-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #c4b5fd;
+  }
+  .app-shell {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+  nav.side-menu {
+    width: 195px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  nav.side-menu .menu-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    padding: 4px 8px;
+  }
+  nav.side-menu button {
+    text-align: left;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  nav.side-menu button:hover { background: var(--panel-alt); }
+  nav.side-menu button.active {
+    background: rgba(124, 109, 242, 0.18);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  main {
+    flex: 1;
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .stage-box {
+    position: relative;
+    min-height: 270px;
+    border-radius: 10px;
+    background: #12141c;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+  .swatch-main {
+    width: 180px;
+    height: 180px;
+    border-radius: 16px;
+    border: 2px solid rgba(255,255,255,0.2);
+    transition: background-color 0.08s linear, box-shadow 0.15s ease;
+  }
+  .plate-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    flex-wrap: wrap;
+  }
+  .plate-outer-sq {
+    width: 170px;
+    height: 170px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+  }
+  .plate-inner-circle {
+    width: 122px;
+    height: 122px;
+    border-radius: 50%;
+  }
+  .plate-ref-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .plate-ref-wrap span {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .plate-ref-sq {
+    width: 125px;
+    height: 125px;
+    border-radius: 6px;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.4);
+  }
+  .mirrorcatch-bar {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 34px;
+  }
+  .flash-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    z-index: 10;
+  }
+  .stereo-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 36px;
+    flex-wrap: wrap;
+  }
+  .stereo-eye {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .fusion-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+  }
+  .stereo-box {
+    width: 140px;
+    height: 140px;
+    border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.25);
+  }
+  .bg-checker {
+    background-image: linear-gradient(45deg, #2a2f3d 25%, transparent 25%),
+      linear-gradient(-45deg, #2a2f3d 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #2a2f3d 75%),
+      linear-gradient(-45deg, transparent 75%, #2a2f3d 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    background-color: #1a1d26;
+  }
+  .trans-stage {
+    width: 100%;
+    height: 190px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border);
+  }
+  .trans-patch {
+    width: 130px;
+    height: 130px;
+    border-radius: 14px;
+    border: 2px solid rgba(255,255,255,0.3);
+  }
+  .compare-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    width: 100%;
+    text-align: center;
+  }
+  .compare-slot {
+    background: var(--panel-alt);
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .compare-swatch {
+    width: 84px;
+    height: 84px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  .rgbo-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+  }
+  .rgbo-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 12px;
+    width: 100%;
+  }
+  .rgbo-box {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .rgbo-patch {
+    width: 78px;
+    height: 78px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.25);
+  }
+  .sliders-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+  }
+  .slider-item {
+    background: var(--panel-alt);
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .slider-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .btn {
+    background: var(--panel-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn-primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .preset-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preset-pill {
+    background: var(--panel-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .preset-pill:hover { border-color: var(--accent); }
+  .preset-pill .del-x {
+    color: #f87171;
+    font-weight: bold;
+    padding-left: 2px;
+  }
+  details.tools-drawer {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  details.tools-drawer summary {
+    padding: 12px 16px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    background: var(--panel-alt);
+    user-select: none;
+  }
+  .drawer-body {
+    padding: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .sub-panel {
+    background: #13161f;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+  .sub-panel h4 { margin-bottom: 8px; color: #c4b5fd; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  input[type="text"], select {
+    background: #12141c;
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    max-width: 100%;
+  }
+  .row-wrap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  @media (max-width: 720px) {
+    .app-shell { flex-direction: column; }
+    nav.side-menu {
+      width: 100%;
+      flex-direction: row;
+      overflow-x: auto;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+    }
+    nav.side-menu .menu-label { display: none; }
+    nav.side-menu button { white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>#LLRRGGYYBBAA + UV &amp; 4-Ch RGBO Sandbox</h1>
+  <div class="hex-badge" id="hexReadout">#DD99AA8899FF | RGBO: #A8A69999</div>
+</header>
+
+<div class="app-shell">
+  <nav class="side-menu" id="modeNav">
+    <div class="menu-label">View Modes</div>
+    <button class="active" data-mode="standard">Standard Swatch</button>
+    <button data-mode="rgbo">4-Ch RGBO vs LRGYB</button>
+    <button data-mode="plate">Chimerical Ref Plate</button>
+    <button data-mode="afterimage">Retinal Afterimage</button>
+    <button data-mode="stereogram">Stereogram Split</button>
+    <button data-mode="flicker">Temporal Flicker</button>
+    <button data-mode="transparency">Dual-Rail Alpha</button>
+    <button data-mode="compare">Compare &amp; Layer</button>
+  </nav>
+
+  <main>
+    <!-- Interactive Stage -->
+    <div class="card">
+      <div class="card-title">
+        <span id="stageTitle">Exact Inverse Projected Swatch</span>
+        <span class="mono" id="activePresetLabel">Octarine</span>
+      </div>
+      <div class="stage-box" id="stageContainer"></div>
+    </div>
+
+    <!-- 6-Channel + UV Sliders -->
+    <div class="card">
+      <div class="card-title">
+        <span>6-Channel Unipolar + UV Controls</span>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--text);">
+          <input type="checkbox" id="uvToggle" checked />
+          <span>4th UV/Violet (RGBV) Channel</span>
+        </label>
+      </div>
+      <div class="sliders-grid">
+        <div class="slider-item">
+          <div class="slider-header"><span>LL — Luminance</span><span class="mono" id="valL">221 (DD)</span></div>
+          <input type="range" id="slL" min="0" max="255" value="221" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-header"><span>RR — +Red Rail</span><span class="mono" id="valR">153 (99)</span></div>
+          <input type="range" id="slR" min="0" max="255" value="153" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-header"><span>GG — +Green Rail</span><span class="mono" id="valG">170 (AA)</span></div>
+          <input type="range" id="slG" min="0" max="255" value="170" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-header"><span>YY — +Yellow Rail</span><span class="mono" id="valY">136 (88)</span></div>
+          <input type="range" id="slY" min="0" max="255" value="136" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-header"><span>BB — +Blue Rail</span><span class="mono" id="valB">153 (99)</span></div>
+          <input type="range" id="slB" min="0" max="255" value="153" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-header"><span>AA — Dual-Rail Alpha</span><span class="mono" id="valA">255 (FF)</span></div>
+          <input type="range" id="slA" min="0" max="255" value="255" />
+        </div>
+        <div class="slider-item">
+          <div class="slider-header"><span>UV — Extra-Spectral Sensitivity</span><span class="mono" id="valUV">245 (F5)</span></div>
+          <input type="range" id="slUV" min="0" max="255" value="245" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Presets & Save / Import / Export -->
+    <div class="card">
+      <div class="card-title">
+        <span>Impossible &amp; Mythic Presets</span>
+        <div class="row-wrap">
+          <button class="btn" id="exportBtn">Export JSON</button>
+          <button class="btn" id="importBtn">Import JSON</button>
+          <input type="file" id="importFile" accept=".json" style="display:none;" />
+        </div>
+      </div>
+      <div class="preset-pills" id="builtinPresets" style="margin-bottom:12px;"></div>
+      <div class="row-wrap" style="margin-bottom:10px;">
+        <input type="text" id="customName" placeholder="Custom preset name..." />
+        <button class="btn btn-primary" id="savePresetBtn">Save Preset</button>
+      </div>
+      <div class="preset-pills" id="customPresets"></div>
+    </div>
+
+    <!-- Collapsible Analysis Tools Drawer -->
+    <details class="tools-drawer" open>
+      <summary>Analysis Tools: 4-Ch RGBO Converter, Exact Inverse Reconstruction &amp; Opponent Circle</summary>
+      <div class="drawer-body">
+        <div class="sub-panel">
+          <h4>Dual-Rail vs. Collapsed Vectors</h4>
+          <div id="vectorReadout" class="mono"></div>
+        </div>
+        <div class="sub-panel" style="display:flex;flex-direction:column;align-items:center;">
+          <h4>2D Opponent Projection (R-G vs Y-B)</h4>
+          <canvas id="opponentWheel" width="160" height="160"></canvas>
+        </div>
+        <div class="sub-panel">
+          <h4>Exact sRGB / RGBO &harr; #LLRRGGYYBBAA</h4>
+          <div class="row-wrap" style="margin-bottom:8px;">
+            <input type="color" id="rgbPicker" value="#ff6a00" />
+            <button class="btn" id="convertRgbBtn">sRGB &rarr; LRGYB</button>
+          </div>
+          <div class="row-wrap" style="margin-bottom:8px;">
+            <input type="text" id="hexDirectInput" placeholder="#LLRRGGYYBB(AA)" style="width:140px;" class="mono" />
+            <button class="btn" id="parseHexBtn">Parse Hex</button>
+          </div>
+          <div id="inverseReadout" class="mono" style="color:#a5b4fc;font-size:0.78rem;"></div>
+        </div>
+      </div>
+    </details>
+  </main>
+</div>
+
+<script>
+const BUILTIN_PRESETS = [
+  { name: "Reddish-Green", L: 135, R: 245, G: 245, Y: 0, B: 0, A: 255, uv: 0, uvEnabled: false },
+  { name: "Yellowish-Blue", L: 145, R: 0, G: 0, Y: 245, B: 245, A: 255, uv: 0, uvEnabled: false },
+  { name: "Octarine", L: 221, R: 153, G: 170, Y: 136, B: 153, A: 255, uv: 245, uvEnabled: true },
+  { name: "Colour Out of Space", L: 210, R: 185, G: 160, Y: 40, B: 215, A: 255, uv: 255, uvEnabled: true },
+  { name: "Stygian Blue", L: 14, R: 0, G: 10, Y: 0, B: 235, A: 255, uv: 40, uvEnabled: false },
+  { name: "Self-Luminous Red", L: 250, R: 255, G: 0, Y: 30, B: 0, A: 255, uv: 0, uvEnabled: false },
+  { name: "Hyperbolic Orange", L: 235, R: 255, G: 0, Y: 195, B: 0, A: 255, uv: 0, uvEnabled: false },
+  { name: "Hyperbolic Neon Cyan", L: 245, R: 0, G: 255, Y: 0, B: 221, A: 255, uv: 230, uvEnabled: true },
+  { name: "Hyperbolic Neon Magenta", L: 242, R: 255, G: 0, Y: 0, B: 238, A: 255, uv: 255, uvEnabled: true },
+  { name: "Hyperbolic Neon Chartreuse", L: 250, R: 0, G: 255, Y: 255, B: 0, A: 255, uv: 240, uvEnabled: true },
+  { name: "Lustrous Gold-Silver", L: 185, R: 230, G: 95, Y: 220, B: 115, A: 255, uv: 0, uvEnabled: false },
+  { name: "Peligin (Neathbow)", L: 12, R: 0, G: 35, Y: 0, B: 210, A: 255, uv: 60, uvEnabled: false },
+  { name: "Violant (Neathbow)", L: 165, R: 225, G: 0, Y: 0, B: 210, A: 255, uv: 210, uvEnabled: true },
+  { name: "Apocyan (Neathbow)", L: 228, R: 65, G: 235, Y: 20, B: 225, A: 255, uv: 110, uvEnabled: false },
+  { name: "Viric (Neathbow)", L: 215, R: 0, G: 245, Y: 165, B: 15, A: 255, uv: 90, uvEnabled: false },
+  { name: "Cosmogone (Neathbow)", L: 248, R: 255, G: 15, Y: 210, B: 0, A: 255, uv: 120, uvEnabled: false },
+  { name: "Irrigo (Neathbow)", L: 110, R: 95, G: 0, Y: 60, B: 235, A: 255, uv: 255, uvEnabled: true },
+  { name: "Gant (Neathbow)", L: 155, R: 145, G: 125, Y: 125, B: 125, A: 255, uv: 20, uvEnabled: false },
+  { name: "Slobgollion (8th Neath)", L: 18, R: 90, G: 65, Y: 55, B: 195, A: 255, uv: 255, uvEnabled: true }
+];
+
+let savedCustom = [];
+try {
+  savedCustom = JSON.parse(localStorage.getItem("lrgyb_custom_presets") || "[]");
+} catch (_) { savedCustom = []; }
+
+let state = {
+  L: 221, R: 153, G: 170, Y: 136, B: 153, A: 255,
+  uv: 245, uvEnabled: true,
+  mode: "standard",
+  presetName: "Octarine",
+  customPresets: savedCustom,
+  flickerHz: 14,
+  flickerRunning: true,
+  rgboFlicker: false,
+  transBg: "checker",
+  compareA: 0,
+  compareB: 2,
+  afterimagePhase: "idle",
+  afterimageTimer: 10
+};
+
+let flickerInterval = null;
+let rgboInterval = null;
+let afterimageInterval = null;
+let flashTimeout = null;
+
+const toHex = n => Math.max(0, Math.min(255, Math.round(n))).toString(16).toUpperCase().padStart(2, "0");
+const clamp255 = n => Math.max(0, Math.min(255, Math.round(n)));
+
+// Exact Algebraic Inverse LRGYB -> sRGB / eRGB Reconstruction
+function inverseLRGYBToRGB(c) {
+  const L = c.L / 255;
+  const dRG = (c.R - c.G) / 255;
+  const dYB = (c.Y - c.B) / 255;
+  const rPrime = Math.max(0, dRG);
+  const gPrime = Math.max(0, -dRG);
+
+  const yBase = L - 0.2126 * rPrime - 0.7152 * gPrime + 0.0722 * dYB;
+  let rExt = yBase + rPrime;
+  let gExt = yBase + gPrime;
+  let bExt = yBase - dYB;
+
+  const uvBoost = c.uvEnabled ? (c.uv / 255) : 0;
+  if (uvBoost > 0) {
+    rExt += 0.34 * uvBoost;
+    gExt -= 0.16 * uvBoost;
+    bExt += 0.48 * uvBoost;
+  }
+
+  const outOfGamut = rExt < -0.004 || rExt > 1.004 || gExt < -0.004 || gExt > 1.004 || bExt < -0.004 || bExt > 1.004;
+
+  return {
+    r: clamp255(rExt * 255),
+    g: clamp255(gExt * 255),
+    b: clamp255(bExt * 255),
+    rExt, gExt, bExt,
+    outOfGamut,
+    a: c.A / 255
+  };
+}
+
+// Convert LRGYB -> 4-Channel RGBO (Base RGB + Opponent R-G Tension O)
+function lrgybToRGBO(c) {
+  const base = inverseLRGYBToRGB({ ...c, uvEnabled: false });
+  const oppTension = Math.min(c.R, c.G);
+  const eyeLeft = {
+    r: clamp255(base.r + oppTension * 0.85),
+    g: clamp255(base.g - oppTension * 0.65),
+    b: base.b
+  };
+  const eyeRight = {
+    r: clamp255(base.r - oppTension * 0.65),
+    g: clamp255(base.g + oppTension * 0.85),
+    b: base.b
+  };
+  return {
+    r: base.r,
+    g: base.g,
+    b: base.b,
+    o: oppTension,
+    hex: `#${toHex(base.r)}${toHex(base.g)}${toHex(base.b)}${toHex(oppTension)}`,
+    eyeLeft,
+    eyeRight
+  };
+}
+
+// Convert 4-Channel RGBO -> 5-Channel LRGYB
+function rgboToLRGYB(r8, g8, b8, o8) {
+  const r = r8 / 255, g = g8 / 255, b = b8 / 255;
+  const L = clamp255((0.2126 * r + 0.7152 * g + 0.0722 * b) * 255);
+  const yBase = Math.min(r, g);
+  const R = clamp255((r - yBase) * 255 + o8);
+  const G = clamp255((g - yBase) * 255 + o8);
+  const Y = clamp255(Math.max(0, yBase - b) * 255);
+  const B = clamp255(Math.max(0, b - yBase) * 255);
+  return { L, R, G, Y, B };
+}
+
+function getSplitPair(c) {
+  const L = c.L / 255;
+  const uvBoost = c.uvEnabled ? (c.uv / 255) : 0;
+
+  const rA = clamp255((L * 0.65 + (c.R / 255) * 0.75 + (c.Y / 255) * 0.55) * 255);
+  const gA = clamp255((L * 0.65 + (c.Y / 255) * 0.65 - (c.R / 255) * 0.15) * 255);
+  const bA = clamp255((L * 0.55 - (c.Y / 255) * 0.35) * 255);
+
+  const rB = clamp255((L * 0.50 + uvBoost * 0.55 - (c.G / 255) * 0.25) * 255);
+  const gB = clamp255((L * 0.60 + (c.G / 255) * 0.75 - uvBoost * 0.20) * 255);
+  const bB = clamp255((L * 0.60 + (c.B / 255) * 0.75 + uvBoost * 0.65) * 255);
+
+  return {
+    left: `rgb(${rA}, ${gA}, ${bA})`,
+    right: `rgb(${rB}, ${gB}, ${bB})`
+  };
+}
+
+function updateUI() {
+  const hex = `#${toHex(state.L)}${toHex(state.R)}${toHex(state.G)}${toHex(state.Y)}${toHex(state.B)}${toHex(state.A)}`;
+  const rgbo = lrgybToRGBO(state);
+  document.getElementById("hexReadout").textContent = `${hex} | RGBO: ${rgbo.hex}`;
+  document.getElementById("activePresetLabel").textContent = state.presetName;
+
+  ["L","R","G","Y","B","A"].forEach(k => {
+    document.getElementById(`sl${k}`).value = state[k];
+    document.getElementById(`val${k}`).textContent = `${state[k]} (${toHex(state[k])})`;
+  });
+  document.getElementById("slUV").value = state.uv;
+  document.getElementById("valUV").textContent = `${state.uv} (${toHex(state.uv)})`;
+  document.getElementById("uvToggle").checked = state.uvEnabled;
+
+  const rgNet = state.R - state.G;
+  const ybNet = state.Y - state.B;
+  const rgCancel = Math.min(state.R, state.G);
+  const ybCancel = Math.min(state.Y, state.B);
+  document.getElementById("vectorReadout").innerHTML =
+    `<div>Dual-Rail (R, G): <strong>(${state.R}, ${state.G})</strong></div>` +
+    `<div>Collapsed (R - G): <strong>${rgNet >= 0 ? "+" : ""}${rgNet}</strong> (O-Split: ${rgCancel})</div>` +
+    `<div style="margin-top:6px;">Dual-Rail (Y, B): <strong>(${state.Y}, ${state.B})</strong></div>` +
+    `<div>Collapsed (Y - B): <strong>${ybNet >= 0 ? "+" : ""}${ybNet}</strong> (Canceled: ${ybCancel})</div>` +
+    `<div style="margin-top:6px;">4-Ch RGBO Code: <strong>${rgbo.hex}</strong></div>`;
+
+  const inv = inverseLRGYBToRGB(state);
+  const srgbHex = `#${toHex(inv.r)}${toHex(inv.g)}${toHex(inv.b)}`;
+  document.getElementById("inverseReadout").innerHTML =
+    `<div>Exact eRGB: <strong>(${inv.rExt.toFixed(3)}, ${inv.gExt.toFixed(3)}, ${inv.bExt.toFixed(3)})</strong></div>` +
+    `<div>Clamped sRGB: <strong>${srgbHex}</strong> (${inv.outOfGamut ? "Out-of-Gamut" : "Exact Canonical"})</div>`;
+
+  drawOpponentWheel(rgNet, ybNet);
+  renderStage();
+}
+
+function drawOpponentWheel(rgNet, ybNet) {
+  const canvas = document.getElementById("opponentWheel");
+  const ctx = canvas.getContext("2d");
+  const w = canvas.width, h = canvas.height, cx = w / 2, cy = h / 2, rad = w / 2 - 8;
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.fillStyle = "#1a1e2b";
+  ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = "#363d52";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(cx - rad, cy); ctx.lineTo(cx + rad, cy);
+  ctx.moveTo(cx, cy - rad); ctx.lineTo(cx, cy + rad);
+  ctx.stroke();
+
+  ctx.fillStyle = "#949db3";
+  ctx.font = "10px sans-serif";
+  ctx.fillText("+R", cx + rad - 18, cy - 4);
+  ctx.fillText("+G", cx - rad + 4, cy - 4);
+  ctx.fillText("+Y", cx + 4, cy - rad + 12);
+  ctx.fillText("+B", cx + 4, cy + rad - 5);
+
+  const px = cx + (rgNet / 255) * (rad - 10);
+  const py = cy - (ybNet / 255) * (rad - 10);
+  const rgb = inverseLRGYBToRGB(state);
+  ctx.fillStyle = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+}
+
+function renderStage() {
+  clearInterval(flickerInterval);
+  clearInterval(rgboInterval);
+  const stage = document.getElementById("stageContainer");
+  const title = document.getElementById("stageTitle");
+  const rgb = inverseLRGYBToRGB(state);
+  const cssColor = `rgb(${rgb.r}, ${rgb.g}, ${rgb.b})`;
+
+  if (state.mode === "standard") {
+    title.textContent = "Exact Inverse Projected Swatch";
+    stage.innerHTML = `<div class="swatch-main" style="background:${cssColor};box-shadow:0 0 ${state.L > 220 ? 32 : 12}px ${cssColor};"></div>`;
+  }
+  else if (state.mode === "rgbo") {
+    title.textContent = "4-Channel RGBO (RGB + Opponent Split) vs. 5-Channel LRGYB";
+    const rgbo = lrgybToRGBO(state);
+    const fullSplit = getSplitPair(state);
+    const baseCss = `rgb(${rgbo.r}, ${rgbo.g}, ${rgbo.b})`;
+    const leftCss = `rgb(${rgbo.eyeLeft.r}, ${rgbo.eyeLeft.g}, ${rgbo.eyeLeft.b})`;
+    const rightCss = `rgb(${rgbo.eyeRight.r}, ${rgbo.eyeRight.g}, ${rgbo.eyeRight.b})`;
+
+    stage.innerHTML = `
+      <div class="rgbo-layout">
+        <div class="rgbo-cards">
+          <div class="rgbo-box">
+            <span style="font-size:0.75rem;color:var(--muted);">Backward-Compat 2D RGB</span>
+            <div class="rgbo-patch" style="background:${baseCss};"></div>
+            <span class="mono" style="font-size:0.75rem;">#${toHex(rgbo.r)}${toHex(rgbo.g)}${toHex(rgbo.b)}</span>
+          </div>
+          <div class="rgbo-box">
+            <span style="font-size:0.75rem;color:var(--muted);">4-Ch RGBO Split (O = ${rgbo.o})</span>
+            <div style="display:flex;gap:6px;">
+              <div id="rgboLeftBox" class="rgbo-patch" style="width:48px;height:78px;background:${leftCss};" title="Eye A (+R Split)"></div>
+              <div id="rgboRightBox" class="rgbo-patch" style="width:48px;height:78px;background:${rightCss};" title="Eye B (+G Split)"></div>
+            </div>
+            <span class="mono" style="font-size:0.75rem;">${rgbo.hex}</span>
+          </div>
+          <div class="rgbo-box">
+            <span style="font-size:0.75rem;color:var(--muted);">5-Ch LRGYB Full Split</span>
+            <div style="display:flex;gap:6px;">
+              <div class="rgbo-patch" style="width:48px;height:78px;background:${fullSplit.left};" title="Positive Rails"></div>
+              <div class="rgbo-patch" style="width:48px;height:78px;background:${fullSplit.right};" title="Negative/UV Rails"></div>
+            </div>
+            <span class="mono" style="font-size:0.75rem;">#${toHex(state.L)}${toHex(state.R)}${toHex(state.G)}${toHex(state.Y)}${toHex(state.B)}</span>
+          </div>
+        </div>
+
+        <div class="slider-item" style="width:100%;max-width:460px;">
+          <div class="slider-header">
+            <span>4th Channel O (Red-Green Opponent Split)</span>
+            <span class="mono">${rgbo.o} (${toHex(rgbo.o)})</span>
+          </div>
+          <input type="range" id="slRgboO" min="0" max="255" value="${rgbo.o}" />
+          <div class="row-wrap" style="margin-top:8px;justify-content:space-between;">
+            <button class="btn ${state.rgboFlicker ? "btn-primary" : ""}" id="rgboFlickerBtn">
+              ${state.rgboFlicker ? "Stop 14Hz RGBO Flicker" : "Test 14Hz RGBO Flicker"}
+            </button>
+            <span style="font-size:0.74rem;color:var(--muted);">Preserves R,G,B while splitting R vs G</span>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById("slRgboO").oninput = e => {
+      const newO = parseInt(e.target.value, 10);
+      const conv = rgboToLRGYB(rgbo.r, rgbo.g, rgbo.b, newO);
+      Object.assign(state, conv, { presetName: `RGBO #${toHex(rgbo.r)}${toHex(rgbo.g)}${toHex(rgbo.b)}${toHex(newO)}` });
+      updateUI();
+    };
+
+    document.getElementById("rgboFlickerBtn").onclick = () => {
+      state.rgboFlicker = !state.rgboFlicker;
+      renderStage();
+    };
+
+    if (state.rgboFlicker) {
+      let tog = false;
+      rgboInterval = setInterval(() => {
+        const lBox = document.getElementById("rgboLeftBox");
+        const rBox = document.getElementById("rgboRightBox");
+        if (!lBox || !rBox) return;
+        tog = !tog;
+        lBox.style.background = tog ? rightCss : leftCss;
+        rBox.style.background = tog ? leftCss : rightCss;
+      }, 1000 / 28);
+    }
+  }
+  else if (state.mode === "plate") {
+    title.textContent = "Chimerical Reference Plate (Scaled vs. Ref)";
+    const isStygian = state.L < 70;
+    const scaledBg = isStygian
+      ? `rgb(${clamp255(rgb.r + 48)}, ${clamp255(rgb.g + 48)}, ${clamp255(rgb.b + 52)})`
+      : `rgb(${clamp255(rgb.r * 0.78 + 45)}, ${clamp255(rgb.g * 0.78 + 45)}, ${clamp255(rgb.b * 0.78 + 45)})`;
+    stage.innerHTML = `
+      <div class="flash-overlay" id="flashOverlay" style="background:#ffffff;"></div>
+      <div class="plate-row">
+        <div class="plate-outer-sq" style="background:${scaledBg};">
+          <div class="plate-inner-circle" style="background:${cssColor};"></div>
+        </div>
+        <div class="plate-ref-wrap">
+          <span>Ref</span>
+          <div class="plate-ref-sq" style="background:${cssColor};"></div>
+        </div>
+      </div>
+      <div class="mirrorcatch-bar">
+        <button class="btn btn-primary" id="mirrorcatchBtn">Open Mirrorcatch Box (Flash)</button>
+      </div>`;
+    document.getElementById("mirrorcatchBtn").onclick = triggerMirrorcatchFlash;
+  }
+  else if (state.mode === "afterimage") {
+    title.textContent = "Retinal Fatigue Afterimage Induction";
+    const inv = `rgb(${255 - rgb.r}, ${255 - rgb.g}, ${255 - rgb.b})`;
+    const targetBg = state.L < 70 ? "#000000" : "#ffffff";
+    const activeBg = state.afterimagePhase === "fatigue" ? inv : (state.afterimagePhase === "target" ? targetBg : "#1a1d26");
+    stage.innerHTML = `
+      <div style="width:100%;height:200px;border-radius:10px;background:${activeBg};display:flex;align-items:center;justify-content:center;flex-direction:column;border:1px solid var(--border);">
+        <div style="font-size:1.5rem;font-weight:bold;color:${state.afterimagePhase === "target" && state.L >= 70 ? "#000" : "#fff"};">+</div>
+        <div style="margin-top:8px;font-size:0.85rem;color:${state.afterimagePhase === "target" && state.L >= 70 ? "#222" : "#ddd"};">
+          ${state.afterimagePhase === "fatigue" ? `Stare at + for ${state.afterimageTimer}s...` :
+            state.afterimagePhase === "target" ? "Keep staring at + to perceive the chimerical afterimage!" :
+            "Click Start to fatigue opponent cones"}
+        </div>
+      </div>
+      <div class="row-wrap" style="margin-top:12px;">
+        <button class="btn btn-primary" id="startFatigueBtn">Start 10s Fatigue Test</button>
+      </div>`;
+    document.getElementById("startFatigueBtn").onclick = startAfterimageTest;
+  }
+  else if (state.mode === "stereogram") {
+    title.textContent = "Free-Fusion Stereogram Split-View";
+    const split = getSplitPair(state);
+    stage.innerHTML = `
+      <div class="stereo-wrap">
+        <div class="stereo-eye">
+          <div class="fusion-dot"></div>
+          <div class="stereo-box" style="background:${split.left};"></div>
+          <span>Eye A (Positive Rails)</span>
+        </div>
+        <div class="stereo-eye">
+          <div class="fusion-dot"></div>
+          <div class="stereo-box" style="background:${split.right};"></div>
+          <span>Eye B (Negative / UV Rails)</span>
+        </div>
+      </div>
+      <div style="margin-top:12px;font-size:0.8rem;color:var(--muted);">Gently cross or diverge your eyes until the two white dots merge into one.</div>`;
+  }
+  else if (state.mode === "flicker") {
+    title.textContent = "Temporal Flicker Fusion";
+    const split = getSplitPair(state);
+    stage.innerHTML = `
+      <div id="flickerBox" class="swatch-main" style="background:${split.left};"></div>
+      <div class="row-wrap" style="margin-top:14px;">
+        <button class="btn btn-primary" id="flickerToggleBtn">${state.flickerRunning ? "Pause" : "Resume"}</button>
+        <span style="font-size:0.82rem;">Rate: <strong id="hzLabel">${state.flickerHz} Hz</strong></span>
+        <input type="range" id="hzSlider" min="4" max="30" value="${state.flickerHz}" style="width:140px;" />
+      </div>`;
+    let flip = false;
+    const runFlicker = () => {
+      clearInterval(flickerInterval);
+      if (!state.flickerRunning) return;
+      flickerInterval = setInterval(() => {
+        const box = document.getElementById("flickerBox");
+        if (!box) return;
+        flip = !flip;
+        box.style.background = flip ? split.left : split.right;
+      }, 1000 / (state.flickerHz * 2));
+    };
+    runFlicker();
+    document.getElementById("flickerToggleBtn").onclick = () => {
+      state.flickerRunning = !state.flickerRunning;
+      renderStage();
+    };
+    document.getElementById("hzSlider").oninput = e => {
+      state.flickerHz = parseInt(e.target.value, 10);
+      document.getElementById("hzLabel").textContent = `${state.flickerHz} Hz`;
+      runFlicker();
+    };
+  }
+  else if (state.mode === "transparency") {
+    title.textContent = "6-Channel Dual-Rail Alpha Transparency";
+    const bgClass = state.transBg === "checker" ? "bg-checker" : "";
+    const oppColor = `rgb(${255 - rgb.r}, ${255 - rgb.g}, ${255 - rgb.b})`;
+    const bgStyle = state.transBg === "black" ? "background:#000;" :
+                    state.transBg === "white" ? "background:#fff;" :
+                    state.transBg === "opposing" ? `background:${oppColor};` : "";
+    stage.innerHTML = `
+      <div class="trans-stage ${bgClass}" style="${bgStyle}">
+        <div class="trans-patch" style="background:rgba(${rgb.r},${rgb.g},${rgb.b},${rgb.a.toFixed(2)});"></div>
+      </div>
+      <div class="row-wrap" style="margin-top:12px;">
+        <button class="btn" data-tbg="checker">Checkerboard</button>
+        <button class="btn" data-tbg="black">Black</button>
+        <button class="btn" data-tbg="white">White</button>
+        <button class="btn" data-tbg="opposing">Opposing Rail</button>
+      </div>`;
+    stage.querySelectorAll("[data-tbg]").forEach(b => {
+      b.onclick = () => { state.transBg = b.dataset.tbg; renderStage(); };
+    });
+  }
+  else if (state.mode === "compare") {
+    title.textContent = "Side-by-Side Preset Comparison & Dual-Rail Composite";
+    const all = [...BUILTIN_PRESETS, ...state.customPresets];
+    const pA = all[state.compareA] || all[0];
+    const pB = all[state.compareB] || all[0];
+    const aB = (pB.A !== undefined ? pB.A : 255) / 255;
+    const comp = {
+      L: clamp255(pA.L * (1 - aB) + pB.L * aB),
+      R: clamp255(pA.R + pB.R * aB),
+      G: clamp255(pA.G + pB.G * aB),
+      Y: clamp255(pA.Y + pB.Y * aB),
+      B: clamp255(pA.B + pB.B * aB),
+      A: 255,
+      uv: clamp255(Math.max(pA.uvEnabled ? pA.uv : 0, pB.uvEnabled ? pB.uv * aB : 0)),
+      uvEnabled: pA.uvEnabled || pB.uvEnabled
+    };
+    const rgbA = inverseLRGYBToRGB(pA), rgbB = inverseLRGYBToRGB(pB), rgbC = inverseLRGYBToRGB(comp);
+    const opts = all.map((p, idx) => `<option value="${idx}">${p.name}</option>`).join("");
+    stage.innerHTML = `
+      <div class="compare-grid">
+        <div class="compare-slot">
+          <select id="selCompA">${opts}</select>
+          <div class="compare-swatch" style="background:rgb(${rgbA.r},${rgbA.g},${rgbA.b});"></div>
+          <div class="mono" style="font-size:0.75rem;">#${toHex(pA.L)}${toHex(pA.R)}${toHex(pA.G)}${toHex(pA.Y)}${toHex(pA.B)}${toHex(pA.A ?? 255)}</div>
+        </div>
+        <div class="compare-slot">
+          <div style="font-size:0.82rem;font-weight:600;padding:5px 0;">Dual-Rail Composite</div>
+          <div class="compare-swatch" style="background:rgb(${rgbC.r},${rgbC.g},${rgbC.b});"></div>
+          <div class="mono" style="font-size:0.75rem;">#${toHex(comp.L)}${toHex(comp.R)}${toHex(comp.G)}${toHex(comp.Y)}${toHex(comp.B)}${toHex(comp.A)}</div>
+        </div>
+        <div class="compare-slot">
+          <select id="selCompB">${opts}</select>
+          <div class="compare-swatch" style="background:rgb(${rgbB.r},${rgbB.g},${rgbB.b});"></div>
+          <div class="mono" style="font-size:0.75rem;">#${toHex(pB.L)}${toHex(pB.R)}${toHex(pB.G)}${toHex(pB.Y)}${toHex(pB.B)}${toHex(pB.A ?? 255)}</div>
+        </div>
+      </div>`;
+    const sA = document.getElementById("selCompA"), sB = document.getElementById("selCompB");
+    sA.value = state.compareA; sB.value = state.compareB;
+    sA.onchange = e => { state.compareA = parseInt(e.target.value, 10); renderStage(); };
+    sB.onchange = e => { state.compareB = parseInt(e.target.value, 10); renderStage(); };
+  }
+}
+
+function triggerMirrorcatchFlash() {
+  const ov = document.getElementById("flashOverlay");
+  if (!ov) return;
+  clearTimeout(flashTimeout);
+  ov.style.transition = "none";
+  ov.style.background = "#ffffff";
+  ov.style.opacity = "0.95";
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      ov.style.transition = "opacity 1.1s ease-out";
+      ov.style.opacity = "0";
+    });
+  });
+}
+
+function startAfterimageTest() {
+  clearInterval(afterimageInterval);
+  state.afterimagePhase = "fatigue";
+  state.afterimageTimer = 10;
+  renderStage();
+  afterimageInterval = setInterval(() => {
+    state.afterimageTimer--;
+    if (state.afterimageTimer <= 0) {
+      clearInterval(afterimageInterval);
+      state.afterimagePhase = "target";
+    }
+    renderStage();
+  }, 1000);
+}
+
+function applyPreset(p) {
+  Object.assign(state, {
+    L: p.L, R: p.R, G: p.G, Y: p.Y, B: p.B, A: p.A ?? 255,
+    uv: p.uv ?? 0, uvEnabled: !!p.uvEnabled, presetName: p.name
+  });
+  updateUI();
+}
+
+function renderPresets() {
+  const bWrap = document.getElementById("builtinPresets");
+  bWrap.innerHTML = BUILTIN_PRESETS.map((p, i) =>
+    `<button class="preset-pill" data-bi="${i}">${p.name}</button>`
+  ).join("");
+  bWrap.querySelectorAll("[data-bi]").forEach(btn => {
+    btn.onclick = () => applyPreset(BUILTIN_PRESETS[btn.dataset.bi]);
+  });
+
+  const cWrap = document.getElementById("customPresets");
+  cWrap.innerHTML = state.customPresets.map((p, i) =>
+    `<span class="preset-pill" data-ci="${i}">
+       <span>${p.name}</span>
+       <span class="del-x" data-del="${i}">&times;</span>
+     </span>`
+  ).join("");
+  cWrap.querySelectorAll("[data-ci]").forEach(el => {
+    el.onclick = e => {
+      if (e.target.dataset.del !== undefined) {
+        state.customPresets.splice(parseInt(e.target.dataset.del, 10), 1);
+        try { localStorage.setItem("lrgyb_custom_presets", JSON.stringify(state.customPresets)); } catch (_) {}
+        renderPresets();
+      } else {
+        applyPreset(state.customPresets[el.dataset.ci]);
+      }
+    };
+  });
+}
+
+document.querySelectorAll("#modeNav button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#modeNav button").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.mode = btn.dataset.mode;
+    clearInterval(afterimageInterval);
+    state.afterimagePhase = "idle";
+    renderStage();
+  };
+});
+
+["L","R","G","Y","B","A"].forEach(k => {
+  document.getElementById(`sl${k}`).oninput = e => {
+    state[k] = parseInt(e.target.value, 10);
+    state.presetName = "Custom";
+    updateUI();
+  };
+});
+document.getElementById("slUV").oninput = e => {
+  state.uv = parseInt(e.target.value, 10);
+  state.presetName = "Custom";
+  updateUI();
+};
+document.getElementById("uvToggle").onchange = e => {
+  state.uvEnabled = e.target.checked;
+  updateUI();
+};
+
+document.getElementById("savePresetBtn").onclick = () => {
+  const name = document.getElementById("customName").value.trim() || `Custom #${toHex(state.L)}${toHex(state.R)}${toHex(state.G)}`;
+  state.customPresets.push({
+    name, L: state.L, R: state.R, G: state.G, Y: state.Y, B: state.B, A: state.A,
+    uv: state.uv, uvEnabled: state.uvEnabled
+  });
+  try { localStorage.setItem("lrgyb_custom_presets", JSON.stringify(state.customPresets)); } catch (_) {}
+  document.getElementById("customName").value = "";
+  renderPresets();
+};
+
+document.getElementById("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(state.customPresets, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "lrgyb-uv-presets.json";
+  a.click();
+};
+
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (Array.isArray(parsed)) {
+        state.customPresets = [...state.customPresets, ...parsed];
+        try { localStorage.setItem("lrgyb_custom_presets", JSON.stringify(state.customPresets)); } catch (_) {}
+        renderPresets();
+      }
+    } catch (_) { alert("Invalid JSON preset file."); }
+  };
+  reader.readAsText(file);
+};
+
+document.getElementById("convertRgbBtn").onclick = () => {
+  const hex = document.getElementById("rgbPicker").value;
+  const r = parseInt(hex.slice(1,3), 16);
+  const g = parseInt(hex.slice(3,5), 16);
+  const b = parseInt(hex.slice(5,7), 16);
+  const conv = rgboToLRGYB(r, g, b, 0);
+  applyPreset({ name: `Converted ${hex.toUpperCase()}`, ...conv, A: 255, uv: 0, uvEnabled: false });
+};
+
+document.getElementById("parseHexBtn").onclick = () => {
+  const raw = document.getElementById("hexDirectInput").value.trim().replace(/^#/, "");
+  if (/^[0-9a-fA-F]{8}$/.test(raw)) {
+    const r = parseInt(raw.slice(0,2), 16);
+    const g = parseInt(raw.slice(2,4), 16);
+    const b = parseInt(raw.slice(4,6), 16);
+    const o = parseInt(raw.slice(6,8), 16);
+    const conv = rgboToLRGYB(r, g, b, o);
+    applyPreset({ name: `RGBO #${raw.toUpperCase()}`, ...conv, A: 255, uv: 0, uvEnabled: false });
+    return;
+  }
+  if (!/^[0-9a-fA-F]{10}([0-9a-fA-F]{2})?$/.test(raw)) {
+    alert("Enter an 8-digit RGBO (#RRGGBBOO), 10-digit (#LLRRGGYYBB), or 12-digit (#LLRRGGYYBBAA) hex code.");
+    return;
+  }
+  const L = parseInt(raw.slice(0,2), 16);
+  const R = parseInt(raw.slice(2,4), 16);
+  const G = parseInt(raw.slice(4,6), 16);
+  const Y = parseInt(raw.slice(6,8), 16);
+  const B = parseInt(raw.slice(8,10), 16);
+  const A = raw.length === 12 ? parseInt(raw.slice(10,12), 16) : 255;
+  applyPreset({ name: `Hex #${raw.toUpperCase()}`, L, R, G, Y, B, A, uv: state.uv, uvEnabled: state.uvEnabled });
+};
+
+renderPresets();
+updateUI();
+</script>
+</body>
+</html>
